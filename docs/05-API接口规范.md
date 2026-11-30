@@ -76,3 +76,57 @@
 | :--- | :--- | :--- | :--- |
 | `GET` | `/overview` | FR-SYS-001/002 | 获取仪表盘核心 KPI、会员状态分布、题库概览、50%里程碑进度、公告列表与近期操作日志 |
 | `POST` | `/announcements` | FR-SYS-002 | 发布新的协会/训练/赛事通知公告 |
+
+---
+
+## 六、队伍与竞赛接口（`/api/v1/contest`，Sprint 4）
+
+> 字段级契约以 `.spec/api.spec.yaml` 的 `components.schemas` 为准，字段统一 `snake_case`。
+> **路由声明顺序**：`/teams/recommend` 必须声明在 `/teams/{team_id}` 之前，避免被动态路径参数吞掉。
+
+### 6.1 队伍档案（FR-TEAM，BR-008）
+
+| 方法 | 路径 | 需求编号 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/teams` | FR-TEAM-003 | 查询队伍档案列表，支持 `season` / `status` / `keyword` 过滤 |
+| `POST` | `/teams` | FR-TEAM-001/003 | 组建队伍；按成员**最近一次**能力评估冻结六维快照，队长须在建队名单内，非竞赛方向会员返回 `400` |
+| `GET` | `/teams/recommend` | FR-TEAM-001/002（BR-005） | 基于竞赛会员最新能力画像生成能力互补候选组合，返回互补度评分与补强建议（取前 5 组） |
+| `GET` | `/teams/{team_id}` | FR-TEAM-003（BR-008） | 队伍完整档案：在队成员快照、调整流水；不存在返回 `404` |
+| `POST` | `/teams/{team_id}/adjust` | FR-TEAM-004（BR-008） | 追加成员调整流水，`action` 限 `ADD` / `REMOVE` / `REPLACE`；离队只置非在队并保留历史快照与成绩 |
+
+### 6.2 校赛管理（FR-CMP，BR-009 / BR-010）
+
+| 方法 | 路径 | 需求编号 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/school-contests` | FR-CMP-001 | 查询校赛列表 |
+| `POST` | `/school-contests` | FR-CMP-001 | 创建校赛方案，初始 `status=PREPARING` |
+| `GET` | `/school-contests/{contest_id}/entries` | FR-CMP-002/004/006 | 查询个人选手条目，按 `prelim_rank` 升序（未出排名置末） |
+| `POST` | `/school-contests/{contest_id}/entries` | FR-CMP-002/004（BR-009） | 录入报名或初赛成绩；个人制挂 `member_id`；同赛事重复报名返回 `409`；录入阶段 `status` 限 `REGISTERED` / `WAITLISTED` / `PROMOTED`（`DECLINED` 直接 `400`） |
+| `POST` | `/school-contests/{contest_id}/confirm` | FR-CMP-006/007（BR-009） | 决赛参赛确认：`confirmed=true` → `CONFIRMED`；`false` → `ABANDONED`，并在**同一事务**内按 `prelim_rank` 升序把候补池首位 `WAITLISTED` 置为 `PROMOTED` 且写操作日志；逾期须带 `auto=true`；重复确认或非晋级选手确认返回 `400` |
+| `GET` | `/school-contests/{contest_id}/anomalies` | FR-CMP-005（BR-010） | 查询异常行为核查材料列表 |
+| `POST` | `/school-contests/{contest_id}/anomalies` | FR-CMP-005（BR-010） | 登记 `evidence_url` 与描述，初始状态固定 `PENDING_REVIEW`，不自动判罚 |
+| `PUT` | `/school-contests/{contest_id}/anomalies/{anomaly_id}/review` | FR-CMP-005（BR-010） | 人工复核写入 `review_conclusion`（三值枚举）+ `reviewer` + `review_time`；原始材料字段不覆盖；非法结论返回 `400` |
+
+### 6.3 非 XCPC 个人赛事（FR-NC，BR-008）
+
+| 方法 | 路径 | 需求编号 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/non-xcpc` | FR-NC-001/002 | 查询非 XCPC（蓝桥杯/天梯赛/码蹄杯/百度之星）个人获奖归档 |
+| `POST` | `/non-xcpc` | FR-NC-001/002（BR-008） | 登记个人获奖记录，个人制挂 `member_id` |
+
+### 6.4 XCPC 队伍赛事（FR-XCPC，BR-008）
+
+| 方法 | 路径 | 需求编号 | 说明 |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/xcpc` | FR-XCPC-001..004（BR-008） | 查询网络预选赛 / 正赛队伍成绩，返回 `team_id` 与 `team_name` |
+| `POST` | `/xcpc` | FR-XCPC-001..004（BR-008） | 录入队伍成绩，`team_id` 必须关联有效队伍档案，否则 `400` |
+
+### 6.5 关键枚举与契约约束
+
+| 字段 | 允许取值 | 硬约束 |
+| :--- | :--- | :--- |
+| `SchoolContestEntry.status` | `REGISTERED` / `WAITLISTED` / `PROMOTED` / `CONFIRMED` / `ABANDONED` | 放弃统一 `ABANDONED`，**禁止 `DECLINED`**（BR-009） |
+| `SchoolContestConfirmRequest.auto` | `true` / `false` | 逾期未确认场景须置 `true`（BR-009） |
+| `Anomaly.status` | `PENDING_REVIEW` / `REVIEWED` | 创建固定 `PENDING_REVIEW`，仅人工复核可推进（BR-010） |
+| `Anomaly.review_conclusion` | `CONFIRMED_VIOLATION` / `EXONERATED` / `NEED_MORE_EVIDENCE` | 三值枚举，禁止自动判作弊或自动 DQ（BR-010） |
+| `TeamAdjustRequest.action` | `ADD` / `REMOVE` / `REPLACE` | 只追加流水，不覆盖历史成绩（BR-008） |
