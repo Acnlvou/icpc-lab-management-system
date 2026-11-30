@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 
 from sqlalchemy import (
     Boolean,
@@ -253,3 +253,96 @@ class OperationLog(Base):
     detail = Column(Text, nullable=False, default="")
     operator = Column(String(64), nullable=False, default="协会工作人员")
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+
+# ==================== Sprint 3: 训练与集训管理 (FR-TRN / FR-WIN / FR-SUM, BR-007/008) ====================
+
+
+class TrainingPlan(Base):
+    """训练计划（整体节奏 + 个人补强，个人计划留存最近一次能力评估快照 BR-007）"""
+
+    __tablename__ = "training_plans"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(160), nullable=False)
+    # OVERALL | PERSONAL
+    plan_type = Column(String(32), nullable=False, default="OVERALL")
+    member_id = Column(Integer, ForeignKey("members.id", ondelete="SET NULL"), nullable=True, index=True)
+    cycle = Column(String(64), nullable=True)
+    source_assessment_id = Column(
+        Integer, ForeignKey("ability_assessments.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    weak_points_snapshot_json = Column(Text, nullable=False, default="[]")
+    problem_list_id = Column(
+        Integer, ForeignKey("problem_lists.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    target_dimension = Column(String(64), nullable=True)
+    status = Column(String(32), nullable=False, default="ACTIVE")
+    description = Column(Text, nullable=False, default="")
+    start_date = Column(String(32), nullable=True)
+    end_date = Column(String(32), nullable=True)
+    created_at = Column(
+        DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), nullable=False
+    )
+
+    member = relationship("Member")
+    problem_list = relationship("ProblemList")
+    tasks = relationship(
+        "TrainingTask",
+        back_populates="plan",
+        cascade="all, delete-orphan",
+        order_by="TrainingTask.id",
+    )
+
+
+class TrainingTask(Base):
+    """训练任务与周打卡考勤（FR-TRN-003~006）"""
+
+    __tablename__ = "training_tasks"
+
+    id = Column(Integer, primary_key=True, index=True)
+    plan_id = Column(Integer, ForeignKey("training_plans.id", ondelete="CASCADE"), nullable=True, index=True)
+    title = Column(String(160), nullable=False)
+    week = Column(String(64), nullable=True)
+    problem_list_id = Column(
+        Integer, ForeignKey("problem_lists.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    member_id = Column(Integer, ForeignKey("members.id", ondelete="SET NULL"), nullable=True, index=True)
+    # PENDING | IN_PROGRESS | DONE
+    status = Column(String(32), nullable=False, default="PENDING")
+    # PRESENT | LATE | ABSENT
+    attendance = Column(String(32), nullable=True)
+    solved_count = Column(Integer, nullable=False, default=0)
+    total_count = Column(Integer, nullable=False, default=0)
+    deadline = Column(String(32), nullable=True)
+    remark = Column(Text, nullable=False, default="")
+    created_at = Column(
+        DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), nullable=False
+    )
+
+    plan = relationship("TrainingPlan", back_populates="tasks")
+    member = relationship("Member")
+    problem_list = relationship("ProblemList")
+
+
+class TrainingCamp(Base):
+    """寒暑假集训计划（WINTER | SUMMER；暑期集训按 BR-008 须关联非空 team_id）"""
+
+    __tablename__ = "training_camps"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(160), nullable=False)
+    # WINTER | SUMMER
+    camp_type = Column(String(32), nullable=False, default="WINTER")
+    term = Column(String(64), nullable=True)
+    # #2 teams 表合入前暂建可空整型列，由业务层强校验 SUMMER 必填正整数（BR-008）
+    team_id = Column(Integer, nullable=True, index=True)
+    team_name = Column(String(128), nullable=True)
+    location = Column(String(128), nullable=True)
+    start_date = Column(String(32), nullable=True)
+    end_date = Column(String(32), nullable=True)
+    status = Column(String(32), nullable=False, default="ACTIVE")
+    summary = Column(Text, nullable=True)
+    created_at = Column(
+        DateTime, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), nullable=False
+    )

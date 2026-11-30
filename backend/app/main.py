@@ -4,7 +4,13 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import Base, SessionLocal, engine
-from app.routers import assessment, association, dashboard, question_bank
+from app.routers import (
+    assessment,
+    association,
+    dashboard,
+    question_bank,
+    training,  # Sprint 3 训练与集训管理（BR-007 / BR-008）
+)
 from app.seed import seed_database
 
 
@@ -44,6 +50,7 @@ app.include_router(dashboard.router)
 app.include_router(association.router)
 app.include_router(question_bank.router)
 app.include_router(assessment.router)
+app.include_router(training.router)
 
 
 @app.get("/api/health", tags=["系统健康检查"])
