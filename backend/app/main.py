@@ -30,12 +30,14 @@ app = FastAPI(
     title="ICPC 实验室管理系统 API",
     description=(
         "Kcat 小组《UML与软件工程建模》课程项目后端服务。\n\n"
-        "采用 **Scrum + SDD（规范驱动开发）** 构建，当前里程碑 `v0.5.0-milestone`（进度 50%）已完整实现：\n"
+        "采用 **Scrum + SDD（规范驱动开发）** 构建，当前里程碑 `v1.0.0`（进度 100%）已完整实现：\n"
         "- **协会管理（FR-AM-001 ~ 010）**：入会审核、备选转正、双轨周期考核与 BR-003 状态自动流转\n"
         "- **题库管理（FR-QB-001 ~ 007）**：知识点/能力标签多对多关联、AND/OR 组合检索、题单与题解\n"
-        "- **个人能力评估（FR-AB-001 ~ 005）**：六维能力画像、薄弱项自动识别与补强题单联动"
+        "- **个人能力评估（FR-AB-001 ~ 005）**：六维能力画像、薄弱项自动识别与补强题单联动\n"
+        "- **训练与集训管理（FR-TRN / FR-WIN / FR-SUM）**：薄弱项联动个人训练计划、周任务打卡考勤与寒暑假集训\n"
+        "- **队伍与竞赛管理（FR-TEAM / FR-CMP / FR-NC / FR-XCPC）**：能力互补组队、校赛晋级递补、异常复核与赛事档案"
     ),
-    version="0.5.0",
+    version="1.0.0",
     lifespan=lifespan,
 )
 
@@ -61,6 +63,6 @@ def health_check():
         "status": "ok",
         "project": "ICPC实验室管理系统",
         "team": "Kcat",
-        "version": "0.5.0-milestone",
-        "progress": "50%",
+        "version": "1.0.0",
+        "progress": "100%",
     }

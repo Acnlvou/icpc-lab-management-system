@@ -3,7 +3,7 @@
 > **课程项目**：《UML与软件工程建模》｜ **指导教师**：刘卫平 ｜ **开发小组**：Kcat（2024级软件工程）
 > **开发范式**：Scrum 敏捷迭代 + SDD 规范驱动开发（Spec-Driven Development）
 > **技术栈**：Vue 3 + Vite + FastAPI + SQLAlchemy 2.0 + SQLite 3
-> **当前版本**：`v0.5.0-milestone`（整体开发进度 **50%**）
+> **当前版本**：`v1.0.0`（核心业务开发进度 **100%**）
 
 ---
 
@@ -23,9 +23,9 @@
 | **协会管理中心** | Sprint 1 | ✅ 已完成 | `FR-AM-001 ~ 010` | 申请审核→备选会员→入会考核转正；竞赛/非竞赛双轨考核；单次不合格→观察状态、连续不合格→待清退自动状态机；组织职务与会员方向解耦 |
 | **算法题库管理** | Sprint 1-2 | ✅ 已完成 | `FR-QB-001 ~ 007` | 区分「算法知识点」与「实现能力标签」；难度与知识点独立维护；`problem_tag_rel` 多对多关联；支持 **AND 交集 / OR 并集**组合检索、题解与专题题单 |
 | **个人能力评估** | Sprint 2 | ✅ 已完成 | `FR-AB-001 ~ 005` | 独立于会员考核、仅面向竞赛会员；六维能力原生 **SVG 双周期对比雷达图**；自动识别 `< 70` 分薄弱项并联动匹配题库补强题单 |
-| **系统总览与辅助** | Sprint 2 | ✅ 已完成 | `FR-SYS-001 ~ 003` | 核心 KPI 看板、50% 迭代进度可视化、通知公告发布与全链路审计日志 |
-| **训练与集训管理** | Sprint 3 | 🚧 规划中 | `FR-TRN/WIN/SUM-*` | 日常训练计划、任务考勤、寒假基础补强集训、暑假多校集训 |
-| **队伍与竞赛管理** | Sprint 4 | 🚧 规划中 | `FR-TEAM/CMP/NC/XCPC-*` | 能力互补辅助组队、校赛线上初赛与候补确认、非 XCPC 与 XCPC 正赛档案 |
+| **系统总览与辅助** | Sprint 2-4 | ✅ 已完成 | `FR-SYS-001 ~ 003` | 全域 KPI 看板（含训练/集训/队伍/赛事）、100% 迭代进度可视化、通知公告与全链路审计日志 |
+| **训练与集训管理** | Sprint 3 | ✅ 已完成 | `FR-TRN/WIN/SUM-*` | 薄弱项联动个人训练计划（BR-007）、周任务打卡考勤、寒假巩固与暑假多校集训（BR-008） |
+| **队伍与竞赛管理** | Sprint 4 | ✅ 已完成 | `FR-TEAM/CMP/NC/XCPC-*` | 能力互补辅助组队、校赛线上初赛与同事务候补递补（BR-009）、异常人工复核（BR-010）、非 XCPC 与 XCPC 正赛档案 |
 
 ---
 
@@ -38,7 +38,7 @@
 [FastAPI 应用层 (8000) + Pydantic v2 契约校验 + 自动 Swagger UI]
         │  SQLAlchemy 2.0 ORM
         ▼
-[SQLite 3 单文件关系型数据库 (backend/icpc_lab.db，13 张核心表，含 N:M 关联表)]
+[SQLite 3 单文件关系型数据库 (backend/icpc_lab.db，25 张核心业务表，含 N:M 关联表)]
 ```
 
 ---
@@ -142,10 +142,11 @@ rm -f backend/icpc_lab.db
 
 ## 七、规范与工程文档索引
 
-- **SDD 规范契约（`.spec/`）**
+- **AI 协作与 SDD 规范契约（根目录 & `.spec/`）**
+  - [AGENTS.md](AGENTS.md) — 全员 AI Agent 开发协作总则、范围红线与 30 秒上手指南
   - [.spec/project.spec.yaml](.spec/project.spec.yaml) — 项目范围、迭代计划与技术规范
   - [.spec/rules.spec.md](.spec/rules.spec.md) — AI 辅助开发业务红线（`BR-001 ~ BR-010`）
-  - [.spec/api.spec.yaml](.spec/api.spec.yaml) — RESTful API 接口契约
+  - [.spec/api.spec.yaml](.spec/api.spec.yaml) — RESTful API 接口契约（含 Sprint 3/4 字段级 Schema）
 - **全套软件工程与汇报文档（`docs/`）**
   1. [docs/01-需求分析文档.md](docs/01-需求分析文档.md)
   2. [docs/02-SDD规范驱动开发与AI协作流程.md](docs/02-SDD规范驱动开发与AI协作流程.md)
@@ -156,6 +157,9 @@ rm -f backend/icpc_lab.db
   7. [docs/07-Git分支管理与团队协作规范.md](docs/07-Git分支管理与团队协作规范.md)
   8. [docs/08-迭代任务拆分与测试验收报告.md](docs/08-迭代任务拆分与测试验收报告.md)
   9. [docs/09-演讲配套演示脚本与PPT要点.md](docs/09-演讲配套演示脚本与PPT要点.md)
+  10. [docs/10-冲刺分工与实验记录总纲.md](docs/10-冲刺分工与实验记录总纲.md)
+  11. [docs/11-团队协作开发与AI代码审查方案.md](docs/11-团队协作开发与AI代码审查方案.md)
+  12. [docs/12-用户操作手册（图文版）.md](docs/12-用户操作手册（图文版）.md)
 
 ---
 
@@ -169,7 +173,7 @@ ICPC/
 │   ├── app/
 │   │   ├── main.py              # 应用入口、CORS、Swagger 与生命周期初始化
 │   │   ├── database.py          # SQLite 连接与外键约束配置
-│   │   ├── models.py            # 13 张业务表 ORM 定义（含多对多中间表）
+│   │   ├── models.py            # 25 张业务表 ORM 定义（含多对多中间表与 Sprint 3/4 扩展表）
 │   │   ├── schemas.py           # Pydantic v2 请求/响应契约校验
 │   │   ├── seed.py              # 演示数据幂等初始化脚本
 │   │   └── routers/             # dashboard / association / question_bank / assessment

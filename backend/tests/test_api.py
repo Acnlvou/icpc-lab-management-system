@@ -23,14 +23,23 @@ def client():
 def test_health_and_dashboard_overview(client):
     res = client.get("/api/health")
     assert res.status_code == 200
-    assert res.json()["progress"] == "50%"
+    assert res.json()["progress"] == "100%"
+    assert res.json()["version"] == "1.0.0"
 
     ov = client.get("/api/v1/dashboard/overview")
     assert ov.status_code == 200
     data = ov.json()
-    assert data["progress"]["overall_percent"] == 50
+    assert data["progress"]["overall_percent"] == 100
+    assert data["progress"]["milestone"] == "v1.0.0"
     assert data["kpi"]["total_members"] >= 8
     assert data["kpi"]["total_problems"] >= 10
+    assert data["kpi"]["total_training_plans"] >= 2
+    assert data["kpi"]["total_training_tasks"] >= 3
+    assert data["kpi"]["total_training_camps"] >= 2
+    assert data["kpi"]["total_teams"] >= 2
+    assert data["kpi"]["total_school_contests"] >= 1
+    assert data["kpi"]["total_xcpc"] >= 2
+    assert data["kpi"]["total_non_xcpc"] >= 2
     assert len(data["announcements"]) >= 1
 
 

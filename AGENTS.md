@@ -12,7 +12,7 @@
 - **技术栈**：
   - 后端：`Python 3.9+` + `FastAPI` + `SQLAlchemy 2.0` + `Pydantic v2` + `SQLite 3` + `pytest` + `ruff`
   - 前端：`Vue 3`（`<script setup>` 纯 JavaScript，**无 TypeScript**）+ `Vite` + `Vue Router 4` + 原生 CSS/SVG
-- **当前进度**：已完成 50%（`v0.5.0-milestone`：协会管理、多标签题库、六维个人能力评估、统计看板）；当前处于 **Sprint 3（训练与寒暑假集训管理）** 与 **Sprint 4（队伍与校赛/非XCPC/XCPC竞赛管理）** 并行冲刺阶段。
+- **当前进度**：已完成 **100% 核心业务全量闭环（`v1.0.0`）**，覆盖 Sprint 0 ~ Sprint 4 五大核心模块（协会管理、多标签题库、六维个人能力评估、训练与寒暑假集训、队伍与校赛/XCPC竞赛管理）；当前处于 **`#4` 全规则自动化验收测试（`test_sprint3_4.py`）与终期实验报告/截图收官阶段**。
 
 ### 唯一事实来源（Single Source of Truth，开工必读）
 1. `.spec/rules.spec.md` — 十大业务规则（`BR-001 ~ BR-010`）与通用工程约束（`G-01 ~ G-07`）
@@ -124,3 +124,24 @@
 
 - **严格只读**：只拉取 PR diff、复跑本地检查并输出结构化审查报告（`APPROVE` 或 `REQUEST_CHANGES` + `P0 / P1` 清单 + `BR-001~010` 核对表），**严禁直接修改业务代码、严禁 commit 或 push**。
 - **一票否决（P0）清单**：CI 未全绿、违反 `BR-001~010`、字段名偏离 `.spec/api.spec.yaml`（如校赛放弃误用 `DECLINED`）、前端提前升级 `100% / v1.0.0` 或越界修改后端文件、中途私自加登录/鉴权破坏既有接口、Python 3.9 不兼容或误用 `datetime.utcnow()`、`seed.py` 未按域幂等、改坏既有表列或既有 7 条测试、越界修改他人文件、夹带 `.db`/垃圾文件、Commit/PR 未使用中文。
+
+---
+
+## 八、新接手 Agent 30 秒快速上手导航
+
+> 无论你是刚接手测试验收、文档汇总、演示收尾还是代码审查的 AI Agent，按本节顺序即可零试错直接上手。
+
+### 8.1 通用开工前 3 步
+1. 同步最新集成分支并切出任务分支：`git checkout develop && git pull origin develop && git checkout -b feature/<你的模块名>`（严禁直接向 `main` 或 `develop` 提交业务代码）。
+2. 先通读核心契约与设计文档：本文件 → `.spec/rules.spec.md` → `.spec/api.spec.yaml`（字段级唯一事实来源）→ `docs/04-数据库设计规范.md`（25 张表结构）→ `docs/05-API接口规范.md`。
+3. 严守范围红线：不引入 Alembic / TypeScript / Element Plus / Pinia / ECharts；不修改既有基础表列定义；不破坏 `test_api.py` 既有 7 条用例。
+
+### 8.2 关键代码与收尾角色分工速查
+- **测试参考样板**：`backend/tests/test_api.py` 与 `backend/tests/test_sprint3_training.py`（注意在同一 `pytest` 进程多文件运行下，需按 `test_sprint3_training.py` 方式创建独立临时 SQLite 引擎并隔离 `app.database` / `app.main` 全局绑定，防止前序测试删库导致只读异常）。
+- **`#4` 测试验收 Agent（`feature/qa-acceptance`）**：
+  1. 新建 `backend/tests/test_sprint3_4.py` 补充端到端跨模块验收（如 `BR-007 ~ BR-010` 正负向矩阵及 `SchoolContest` 候补递补 + `Anomaly` 复核联动）。
+  2. 跑通三道门禁（`ruff check backend`、`pytest -v`、`npm --prefix frontend run build`），把完整实测输出与 RTM 需求追踪矩阵写入 `docs/08-迭代任务拆分与测试验收报告.md`。
+- **文档截图与演示收尾（尚思彤 / 组长）**：
+  1. 启动系统后按 `docs/12-用户操作手册（图文版）.md` 采集 100% / `v1.0.0` 全业务截图。
+  2. 如需补齐非功能需求 `9.3 安全性`，在全量测试验收通过后另开独立轻量分支 `feature/auth-role` 实现演示账号与角色视角切换。
+- **Code Reviewer Agent（严格只读）**：拉取 PR diff、复跑三道门禁并核对 `BR-001~010` 输出 `APPROVE` / `REQUEST_CHANGES` 报告，严禁直接修改代码或 push。

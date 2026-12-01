@@ -2,11 +2,11 @@
   <div>
     <div class="card" style="margin-bottom:18px;">
       <div class="card-title">
-        <span>后续 50% 迭代研发路线图（Sprint 3 ~ Sprint 4）</span>
-        <span class="badge badge-blue">遵循 SDD 规范递进交付</span>
+        <span>Sprint 0 ~ Sprint 4 全量交付里程碑总览（v1.0.0 · 100%）</span>
+        <span class="badge badge-green">遵循 SDD 规范全量交付</span>
       </div>
       <p style="margin:0;font-size:13px;color:#475569;">
-        当前项目已完成 50% 核心业务底座（协会管理、多标签题库管理、个人能力评估与统计看板）。下一阶段将直接复用已沉淀的会员档案、能力薄弱项清单与专题题单数据，无缝串联日常训练、寒暑假集训、智能组队及校赛/XCPC 赛事闭环。
+        当前项目已完成 Sprint 0 ~ Sprint 4 全部核心业务闭环（协会管理、多标签题库管理、个人能力评估、日常训练与寒暑假集训、智能组队及校赛/XCPC 竞赛管理），全链路打通会员档案、能力薄弱项、专题题单、训练考勤与赛事档案。
       </p>
     </div>
 
@@ -14,7 +14,7 @@
       <div class="card">
         <div class="card-title">
           <span>Sprint 3：训练与集训管理（计划占比 25%）</span>
-          <span class="badge badge-amber">规划中</span>
+          <span class="badge badge-green">已完成</span>
         </div>
         <ul style="padding-left:18px;font-size:13px;color:#334155;line-height:1.8;">
           <li><strong>FR-TRN-001 ~ 002 日常训练计划</strong>：整体学期训练节奏 + 基于「个人能力评估薄弱项」自动生成个人补强训练规划（BR-007）。</li>
@@ -27,7 +27,7 @@
       <div class="card">
         <div class="card-title">
           <span>Sprint 4：队伍与竞赛管理（计划占比 25%）</span>
-          <span class="badge badge-amber">规划中</span>
+          <span class="badge badge-green">已完成</span>
         </div>
         <ul style="padding-left:18px;font-size:13px;color:#334155;line-height:1.8;">
           <li><strong>FR-TEAM-001 ~ 005 组队管理</strong>：结合个人竞赛成绩与六维能力画像进行成员能力互补分析，生成候选队伍并维护调整历史。</li>
