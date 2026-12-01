@@ -2,6 +2,7 @@
 
 > 基础路径：`http://127.0.0.1:8000/api/v1`
 > 交互式在线文档：启动后端后访问 `http://127.0.0.1:8000/docs`（FastAPI 自动生成 Swagger UI）
+> 机器可读契约（唯一事实来源）：[`.spec/api.spec.yaml`](../.spec/api.spec.yaml)（含 Sprint 1~4 全量端点及 Sprint 3/4 字段级 `components.schemas`）
 
 ---
 
@@ -74,7 +75,7 @@
 
 | 方法 | 路径 | 需求编号 | 说明 |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/overview` | FR-SYS-001/002 | 获取仪表盘核心 KPI、会员状态分布、题库概览、50%里程碑进度、公告列表与近期操作日志 |
+| `GET` | `/overview` | FR-SYS-001/002 | 获取仪表盘核心 KPI（含训练/集训/队伍/赛事）、会员状态分布、题库概览、100% 里程碑进度（`v1.0.0`）、公告列表与近期操作日志 |
 | `POST` | `/announcements` | FR-SYS-002 | 发布新的协会/训练/赛事通知公告 |
 
 ---
@@ -130,3 +131,20 @@
 | `Anomaly.status` | `PENDING_REVIEW` / `REVIEWED` | 创建固定 `PENDING_REVIEW`，仅人工复核可推进（BR-010） |
 | `Anomaly.review_conclusion` | `CONFIRMED_VIOLATION` / `EXONERATED` / `NEED_MORE_EVIDENCE` | 三值枚举，禁止自动判作弊或自动 DQ（BR-010） |
 | `TeamAdjustRequest.action` | `ADD` / `REMOVE` / `REPLACE` | 只追加流水，不覆盖历史成绩（BR-008） |
+
+---
+
+## 七、训练与集训接口（`/api/v1/training`，Sprint 3）
+
+> 字段级契约以 `.spec/api.spec.yaml` 的 `components.schemas` 为准，字段统一 `snake_case`。
+
+| 方法 | 路径 | 需求编号 | 入参 / 查询参数 | 出参 Schema 与关键规则 |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/plans` | FR-TRN-001/002 | Query: `plan_type`(`OVERALL`\|`PERSONAL`), `member_id`, `status` | `TrainingPlanOut[]` |
+| `POST` | `/plans` | FR-TRN-001/002 | Body: `name, plan_type, member_id, cycle, problem_list_id, description, start_date, end_date` | `201 TrainingPlanOut`；`PERSONAL` 读取最近一次 `ability_assessments` 薄弱项并留存 `source_assessment_id` 快照，自动匹配补强题单，非竞赛或无评估返回 `400`（**BR-007**） |
+| `GET` | `/tasks` | FR-TRN-003/005 | Query: `plan_id`, `member_id`, `status`(`PENDING`\|`IN_PROGRESS`\|`DONE`) | `TrainingTaskOut[]` |
+| `POST` | `/tasks` | FR-TRN-003 | Body: `title, plan_id, week, member_id, problem_list_id, total_count, deadline` | `201 TrainingTaskOut`（关联题单时自动取题单题目数作 `total_count`） |
+| `POST` | `/tasks/{task_id}/checkin` | FR-TRN-004/006 | Body: `attendance`(`PRESENT`\|`LATE`\|`ABSENT`), `solved_count, remark` | `200 TrainingTaskOut`；按进度自动流转 `IN_PROGRESS` / `DONE`，不存在返 `404` |
+| `GET` | `/camps` | FR-WIN/SUM | Query: `camp_type`(`WINTER`\|`SUMMER`) | `TrainingCampOut[]` |
+| `POST` | `/camps` | FR-WIN/SUM | Body: `name, camp_type, term, team_id, location, start_date, end_date` | `201 TrainingCampOut`；`camp_type == "SUMMER"` 时 `team_id` 必填且关联有效队伍，否则返 `400`（**BR-008**） |
+| `POST` | `/camps/{camp_id}/summary` | FR-WIN-003 / FR-SUM-003 | Body: `summary` | `200 TrainingCampOut`；归档总结并将状态置为 `COMPLETED`，不存在返 `404` |

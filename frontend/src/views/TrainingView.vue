@@ -262,6 +262,12 @@
               <option value="SUMMER">暑假多校集训</option>
             </select>
           </div>
+          <div class="form-field" v-if="campForm.camp_type === 'SUMMER'"><label>关联参赛队伍（BR-008 必填）</label>
+            <select v-model="campForm.team_id" class="select">
+              <option :value="null">请选择队伍</option>
+              <option v-for="tm in teams" :key="tm.id" :value="tm.id">{{ tm.name }}（{{ tm.season || '当前赛季' }}）</option>
+            </select>
+          </div>
           <div class="form-field"><label>届次 / 周期</label><input v-model="campForm.term" class="input" /></div>
           <div class="form-field"><label>集训地点</label><input v-model="campForm.location" class="input" /></div>
           <div class="form-field"><label>开始日期</label><input v-model="campForm.start_date" type="date" class="input" /></div>
@@ -306,6 +312,7 @@ const tasks = ref([])
 const camps = ref([])
 const competitionMembers = ref([])
 const problemLists = ref([])
+const teams = ref([])
 
 const planFilter = reactive({ plan_type: '' })
 const campFilter = reactive({ camp_type: '' })
@@ -319,7 +326,7 @@ const showSummaryModal = ref(false)
 const planForm = reactive({ name: '', plan_type: 'PERSONAL', cycle: '', member_id: null, problem_list_id: null, description: '' })
 const taskForm = reactive({ title: '', plan_id: null, week: '', member_id: null, problem_list_id: null })
 const checkinForm = reactive({ attendance: 'PRESENT', solved_count: 0, remark: '' })
-const campForm = reactive({ name: '', camp_type: 'WINTER', term: '', location: '', start_date: '', end_date: '' })
+const campForm = reactive({ name: '', camp_type: 'WINTER', team_id: null, term: '', location: '', start_date: '', end_date: '' })
 const checkinTarget = ref(null)
 const summaryTarget = ref(null)
 const summaryText = ref('')
@@ -357,12 +364,14 @@ async function loadCamps() {
 
 async function loadMeta() {
   try {
-    const [members, lists] = await Promise.all([
+    const [members, lists, teamList] = await Promise.all([
       api.getMembers({ direction: 'COMPETITION' }),
-      api.getProblemLists()
+      api.getProblemLists(),
+      api.getTeams()
     ])
     competitionMembers.value = members
     problemLists.value = lists
+    teams.value = teamList
   } catch (err) {
     // 后端 Sprint 3/4 未合入前可容忍，页面仍可正常浏览
   }
@@ -439,6 +448,7 @@ async function submitCheckin() {
 function openCampModal() {
   campForm.name = ''
   campForm.camp_type = 'WINTER'
+  campForm.team_id = null
   campForm.term = ''
   campForm.location = ''
   campForm.start_date = ''
@@ -451,8 +461,12 @@ async function submitCamp() {
     emit('notify', { message: '请填写集训名称', type: 'err' })
     return
   }
+  const payload = { ...campForm }
+  if (payload.camp_type !== 'SUMMER') {
+    payload.team_id = null
+  }
   try {
-    await api.createTrainingCamp({ ...campForm })
+    await api.createTrainingCamp(payload)
     showCampModal.value = false
     emit('notify', { message: '集训计划已创建' })
     await loadCamps()

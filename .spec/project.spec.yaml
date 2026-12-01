@@ -3,7 +3,7 @@ project:
   code: "icpc-lab-ms"
   team: "Kcat"
   course: "UML与软件工程建模"
-  version: "0.5.0-milestone"
+  version: "1.0.0"
   methodology:
     process: "Scrum"
     ai_paradigm: "SDD (Spec-Driven Development)"
@@ -69,7 +69,7 @@ milestones:
       - "FR-SYS-003"
   - id: "Sprint-3"
     name: "日常训练与寒暑假集训管理"
-    status: "planned"
+    status: "completed"
     progress_weight: 25
     requirements:
       - "FR-TRN-001..006"
@@ -77,7 +77,7 @@ milestones:
       - "FR-SUM-001..003"
   - id: "Sprint-4"
     name: "组队管理与校赛/XCPC竞赛管理"
-    status: "planned"
+    status: "completed"
     progress_weight: 25
     requirements:
       - "FR-TEAM-001..005"
