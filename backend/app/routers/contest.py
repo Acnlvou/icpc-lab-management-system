@@ -630,7 +630,9 @@ def confirm_contest_entry(
         )
         if waitlisted is not None:
             waitlisted.status = "PROMOTED"
-            waitlisted.auto = payload.auto
+            # 递补上来的候补选手本身并非逾期未确认，auto 固定为 False;
+            # auto=True 仅标记原晋级选手的逾期自动处理（BR-009）
+            waitlisted.auto = False
             db.add(
                 OperationLog(
                     module="竞赛管理",
@@ -745,7 +747,11 @@ def review_anomaly(
     anomaly.review_conclusion = payload.review_conclusion
     anomaly.reviewer = payload.reviewer
     anomaly.review_time = _now()
-    anomaly.status = "REVIEWED"
+    # 需补充证据时保持“待人工复核”，前端仍可发起二次复核（BR-010）
+    if payload.review_conclusion == "NEED_MORE_EVIDENCE":
+        anomaly.status = "PENDING_REVIEW"
+    else:
+        anomaly.status = "REVIEWED"
 
     db.add(
         OperationLog(
