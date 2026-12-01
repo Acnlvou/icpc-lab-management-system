@@ -492,3 +492,96 @@ class XcpcResultOut(BaseModel):
     penalty: Optional[int] = None
     site: Optional[str] = None
     award: Optional[str] = None
+
+
+# ==================== Sprint 3: 训练与集训 Schemas（严格对齐 .spec/api.spec.yaml） ====================
+
+
+class TrainingPlanCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=160)
+    plan_type: str = Field(default="OVERALL", description="OVERALL | PERSONAL")
+    member_id: Optional[int] = None
+    cycle: Optional[str] = None
+    problem_list_id: Optional[int] = None
+    description: Optional[str] = None
+    start_date: Optional[str] = None
+    end_date: Optional[str] = None
+
+
+class TrainingPlanOut(BaseModel):
+    id: int
+    name: str
+    plan_type: str
+    member_id: Optional[int] = None
+    member_name: Optional[str] = None
+    cycle: Optional[str] = None
+    source_assessment_id: Optional[int] = None
+    problem_list_id: Optional[int] = None
+    problem_list_title: Optional[str] = None
+    target_dimension: Optional[str] = None
+    status: str
+    description: Optional[str] = None
+    start_date: Optional[str] = None
+    end_date: Optional[str] = None
+
+
+class TrainingTaskCreate(BaseModel):
+    title: str = Field(..., min_length=1, max_length=160)
+    plan_id: Optional[int] = None
+    week: Optional[str] = None
+    member_id: Optional[int] = None
+    problem_list_id: Optional[int] = None
+    total_count: Optional[int] = Field(default=None, ge=0)
+    deadline: Optional[str] = None
+
+
+class TrainingTaskCheckin(BaseModel):
+    attendance: str = Field(..., description="PRESENT | LATE | ABSENT")
+    solved_count: int = Field(default=0, ge=0)
+    remark: Optional[str] = None
+
+
+class TrainingTaskOut(BaseModel):
+    id: int
+    plan_id: Optional[int] = None
+    plan_name: Optional[str] = None
+    title: str
+    week: Optional[str] = None
+    problem_list_id: Optional[int] = None
+    problem_list_title: Optional[str] = None
+    member_id: Optional[int] = None
+    member_name: Optional[str] = None
+    status: str
+    attendance: Optional[str] = None
+    solved_count: int
+    total_count: int
+    deadline: Optional[str] = None
+    remark: Optional[str] = None
+
+
+class TrainingCampCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=160)
+    camp_type: str = Field(..., description="WINTER | SUMMER")
+    term: Optional[str] = None
+    team_id: Optional[int] = None
+    location: Optional[str] = None
+    start_date: Optional[str] = None
+    end_date: Optional[str] = None
+
+
+class TrainingCampSummary(BaseModel):
+    summary: str = Field(..., min_length=1)
+
+
+class TrainingCampOut(BaseModel):
+    id: int
+    name: str
+    camp_type: str
+    term: Optional[str] = None
+    team_id: Optional[int] = None
+    team_name: Optional[str] = None
+    location: Optional[str] = None
+    start_date: Optional[str] = None
+    end_date: Optional[str] = None
+    status: str
+    summary: Optional[str] = None
