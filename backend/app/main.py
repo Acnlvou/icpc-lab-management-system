@@ -7,6 +7,7 @@ from app.database import Base, SessionLocal, engine
 from app.routers import (
     assessment,
     association,
+    contest,  # Sprint 4 竞赛域路由（BR-008 ~ BR-010）
     dashboard,
     question_bank,
     training,  # Sprint 3 训练与集训管理（BR-007 / BR-008）
@@ -50,6 +51,7 @@ app.include_router(dashboard.router)
 app.include_router(association.router)
 app.include_router(question_bank.router)
 app.include_router(assessment.router)
+app.include_router(contest.router)
 app.include_router(training.router)
 
 
