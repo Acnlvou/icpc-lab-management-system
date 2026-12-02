@@ -2,7 +2,7 @@
 
 覆盖范围与既有测试文件的分工：
 - ``test_api.py``：Sprint 1~2，BR-001 ~ BR-007（保持原样，零改动）。
-- ``test_sprint3_training.py``：Sprint 3 训练域主流程（由林知远负责）。
+- ``test_sprint3_training.py``：Sprint 3 训练域主流程（由李靖宇负责）。
 - 本文件：**Sprint 4 竞赛域 BR-008 / BR-009 / BR-010 的全量正负向断言**，
   以及训练域与竞赛域之间的**跨域约束**（暑期集训关联队伍、题单薄弱项联动）。
 
