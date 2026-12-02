@@ -324,3 +324,264 @@ class AnnouncementOut(BaseModel):
     content: str
     publisher: str
     created_at: datetime
+
+
+# ==================== Sprint 4: 队伍与竞赛 Schemas（严格对齐 .spec/api.spec.yaml） ====================
+
+
+class TeamMemberSnapshot(BaseModel):
+    member_id: Optional[int] = None
+    name: str
+    student_no: str = ""
+    role: Optional[str] = None
+    overall_score: Optional[float] = None
+    lang_basic: Optional[float] = None
+    basic_algo: Optional[float] = None
+    simulation_logic: Optional[float] = None
+    boundary_handling: Optional[float] = None
+    knowledge_combo: Optional[float] = None
+    coding_debug: Optional[float] = None
+    weak_points: list[str] = Field(default_factory=list)
+
+
+class TeamAdjustLogOut(BaseModel):
+    id: int
+    team_id: int
+    action: str
+    member_id: int
+    member_name: Optional[str] = None
+    reason: Optional[str] = None
+    created_at: datetime
+
+
+class TeamCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=128)
+    season: Optional[str] = None
+    leader_member_id: Optional[int] = None
+    member_ids: list[int] = Field(..., description="建队成员，成员能力快照在此时冻结")
+
+
+class TeamAdjustRequest(BaseModel):
+    action: str = Field(..., description="ADD | REMOVE | REPLACE")
+    member_id: int
+    reason: Optional[str] = None
+
+
+class TeamOut(BaseModel):
+    id: int
+    name: str
+    season: Optional[str] = None
+    status: str
+    leader_member_id: Optional[int] = None
+    members: list[TeamMemberSnapshot] = Field(default_factory=list)
+    adjust_logs: list[TeamAdjustLogOut] = Field(default_factory=list)
+
+
+class TeamRecommendCandidate(BaseModel):
+    id: Optional[int] = None
+    name: str
+    complementarity_score: float
+    members: list[TeamMemberSnapshot] = Field(default_factory=list)
+    suggestion: Optional[str] = None
+
+
+class SchoolContestCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=160)
+    term: Optional[str] = None
+    round: Optional[str] = None
+
+
+class SchoolContestOut(BaseModel):
+    id: int
+    name: str
+    term: Optional[str] = None
+    round: Optional[str] = None
+    status: str
+    created_at: datetime
+
+
+class SchoolContestEntryCreate(BaseModel):
+    member_id: int
+    prelim_rank: Optional[int] = None
+    prelim_score: Optional[float] = None
+    status: str = Field(default="REGISTERED", description="REGISTERED | WAITLISTED | PROMOTED")
+
+
+class SchoolContestConfirmRequest(BaseModel):
+    entry_id: int
+    confirmed: bool
+    auto: bool = False
+
+
+class SchoolContestEntry(BaseModel):
+    id: int
+    contest_id: int
+    member_id: Optional[int] = None
+    member_name: str
+    student_no: str = ""
+    prelim_rank: Optional[int] = None
+    prelim_score: Optional[float] = None
+    status: str
+    auto: bool = False
+    confirm_time: Optional[datetime] = None
+
+
+class AnomalyCreate(BaseModel):
+    member_id: int
+    evidence_url: str = Field(..., min_length=1, max_length=255)
+    description: str = Field(..., min_length=1)
+
+
+class AnomalyReviewRequest(BaseModel):
+    review_conclusion: str = Field(
+        ..., description="CONFIRMED_VIOLATION | EXONERATED | NEED_MORE_EVIDENCE"
+    )
+    reviewer: str = Field(..., min_length=1, max_length=64)
+
+
+class AnomalyOut(BaseModel):
+    id: int
+    contest_id: int
+    member_id: Optional[int] = None
+    member_name: str
+    evidence_url: str
+    description: str
+    status: str
+    review_conclusion: Optional[str] = None
+    reviewer: Optional[str] = None
+    review_time: Optional[datetime] = None
+
+
+class NonXcpcResultCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=160)
+    category: str = Field(..., min_length=1, max_length=64)
+    member_id: int
+    award: Optional[str] = None
+    award_level: Optional[str] = None
+
+
+class NonXcpcResultOut(BaseModel):
+    id: int
+    name: str
+    category: str
+    member_id: Optional[int] = None
+    member_name: str
+    award: Optional[str] = None
+    award_level: Optional[str] = None
+
+
+class XcpcResultCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=160)
+    round: Optional[str] = None
+    team_id: int = Field(..., description="非空必填，关联队伍档案（BR-008）")
+    site: Optional[str] = None
+    rank: Optional[int] = None
+    solved: Optional[int] = None
+    penalty: Optional[int] = None
+    award: Optional[str] = None
+
+
+class XcpcResultOut(BaseModel):
+    id: int
+    name: str
+    round: Optional[str] = None
+    team_id: int
+    team_name: str
+    rank: Optional[int] = None
+    solved: Optional[int] = None
+    penalty: Optional[int] = None
+    site: Optional[str] = None
+    award: Optional[str] = None
+
+
+# ==================== Sprint 3: 训练与集训 Schemas（严格对齐 .spec/api.spec.yaml） ====================
+
+
+class TrainingPlanCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=160)
+    plan_type: str = Field(default="OVERALL", description="OVERALL | PERSONAL")
+    member_id: Optional[int] = None
+    cycle: Optional[str] = None
+    problem_list_id: Optional[int] = None
+    description: Optional[str] = None
+    start_date: Optional[str] = None
+    end_date: Optional[str] = None
+
+
+class TrainingPlanOut(BaseModel):
+    id: int
+    name: str
+    plan_type: str
+    member_id: Optional[int] = None
+    member_name: Optional[str] = None
+    cycle: Optional[str] = None
+    source_assessment_id: Optional[int] = None
+    problem_list_id: Optional[int] = None
+    problem_list_title: Optional[str] = None
+    target_dimension: Optional[str] = None
+    status: str
+    description: Optional[str] = None
+    start_date: Optional[str] = None
+    end_date: Optional[str] = None
+
+
+class TrainingTaskCreate(BaseModel):
+    title: str = Field(..., min_length=1, max_length=160)
+    plan_id: Optional[int] = None
+    week: Optional[str] = None
+    member_id: Optional[int] = None
+    problem_list_id: Optional[int] = None
+    total_count: Optional[int] = Field(default=None, ge=0)
+    deadline: Optional[str] = None
+
+
+class TrainingTaskCheckin(BaseModel):
+    attendance: str = Field(..., description="PRESENT | LATE | ABSENT")
+    solved_count: int = Field(default=0, ge=0)
+    remark: Optional[str] = None
+
+
+class TrainingTaskOut(BaseModel):
+    id: int
+    plan_id: Optional[int] = None
+    plan_name: Optional[str] = None
+    title: str
+    week: Optional[str] = None
+    problem_list_id: Optional[int] = None
+    problem_list_title: Optional[str] = None
+    member_id: Optional[int] = None
+    member_name: Optional[str] = None
+    status: str
+    attendance: Optional[str] = None
+    solved_count: int
+    total_count: int
+    deadline: Optional[str] = None
+    remark: Optional[str] = None
+
+
+class TrainingCampCreate(BaseModel):
+    name: str = Field(..., min_length=1, max_length=160)
+    camp_type: str = Field(..., description="WINTER | SUMMER")
+    term: Optional[str] = None
+    team_id: Optional[int] = None
+    location: Optional[str] = None
+    start_date: Optional[str] = None
+    end_date: Optional[str] = None
+
+
+class TrainingCampSummary(BaseModel):
+    summary: str = Field(..., min_length=1)
+
+
+class TrainingCampOut(BaseModel):
+    id: int
+    name: str
+    camp_type: str
+    term: Optional[str] = None
+    team_id: Optional[int] = None
+    team_name: Optional[str] = None
+    location: Optional[str] = None
+    start_date: Optional[str] = None
+    end_date: Optional[str] = None
+    status: str
+    summary: Optional[str] = None

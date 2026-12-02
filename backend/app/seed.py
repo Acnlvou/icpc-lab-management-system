@@ -6,9 +6,11 @@ from sqlalchemy.orm import Session
 from app.models import (
     AbilityAssessment,
     Announcement,
+    Anomaly,
     Member,
     MemberAssessment,
     MembershipApplication,
+    NonXcpcResult,
     OperationLog,
     OrgPosition,
     Problem,
@@ -16,7 +18,16 @@ from app.models import (
     ProblemListItem,
     ProblemSolution,
     RewardPunishment,
+    SchoolContest,
+    SchoolContestEntry,
     Tag,
+    Team,
+    TeamAdjustLog,
+    TeamMember,
+    TrainingCamp,
+    TrainingPlan,
+    TrainingTask,
+    XcpcResult,
 )
 from app.routers.assessment import analyze_weak_points
 
@@ -24,6 +35,10 @@ from app.routers.assessment import analyze_weak_points
 def seed_database(db: Session) -> None:
     """幂等初始化高校 ICPC 实验室演示数据（仅当数据库为空时写入）"""
     if db.query(Member).first() is not None:
+        # 老库升级时单独判空补齐训练域演示数据（G-02）
+        seed_training_data(db)
+        # 老库升级场景：按域判空补灌 Sprint 4 竞赛表演示数据，避免整体早退（G-02）
+        seed_contest_data(db)
         return
 
     now = datetime.now(timezone.utc).replace(tzinfo=None)
@@ -654,4 +669,363 @@ def seed_database(db: Session) -> None:
         ]
     )
 
+    db.commit()
+    seed_training_data(db)
+    seed_contest_data(db)
+
+
+def seed_training_data(db: Session) -> None:
+    """Sprint 3 训练域演示数据：按表判空幂等，兼容老数据库升级（G-02）"""
+    if db.query(TrainingPlan).first() is not None:
+        return
+
+    comp_members = db.query(Member).filter(Member.direction == "COMPETITION").order_by(Member.id).all()
+    if not comp_members:
+        return
+
+    problem_lists = db.query(ProblemList).order_by(ProblemList.id).all()
+    by_dim = {pl.target_dimension: pl for pl in problem_lists if pl.target_dimension}
+    default_pl = problem_lists[0] if problem_lists else None
+
+    # 寻找一位已有能力评估记录的竞赛会员
+    target_member = None
+    latest_assess = None
+    for member in comp_members:
+        rec = (
+            db.query(AbilityAssessment)
+            .filter(AbilityAssessment.member_id == member.id)
+            .order_by(AbilityAssessment.created_at.desc(), AbilityAssessment.id.desc())
+            .first()
+        )
+        if rec is not None:
+            target_member = member
+            latest_assess = rec
+            break
+
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+
+    overall_plan = TrainingPlan(
+        name="2026 春季区域赛冲刺整体训练计划",
+        plan_type="OVERALL",
+        member_id=None,
+        cycle="2026春季（第1~12周）",
+        source_assessment_id=None,
+        weak_points_snapshot_json="[]",
+        problem_list_id=default_pl.id if default_pl else None,
+        target_dimension=default_pl.target_dimension if default_pl else None,
+        status="ACTIVE",
+        description="面向全体竞赛队员的每周专题刷题 + 周末 VP 模拟赛节奏安排。",
+        start_date=(now - timedelta(days=28)).strftime("%Y-%m-%d"),
+        end_date=(now + timedelta(days=56)).strftime("%Y-%m-%d"),
+        created_at=now - timedelta(days=28),
+    )
+    db.add(overall_plan)
+
+    personal_plan = None
+    if target_member is not None and latest_assess is not None:
+        weak_raw = json.loads(latest_assess.weak_points_json or "[]")
+        weak_dim = weak_raw[0].get("dimension_key") if weak_raw else None
+        matched_pl = by_dim.get(weak_dim) or default_pl
+        personal_plan = TrainingPlan(
+            name=f"{target_member.name} · 个人薄弱项专项补强计划",
+            plan_type="PERSONAL",
+            member_id=target_member.id,
+            cycle="2026春季（4周专项）",
+            source_assessment_id=latest_assess.id,
+            weak_points_snapshot_json=latest_assess.weak_points_json or "[]",
+            problem_list_id=matched_pl.id if matched_pl else None,
+            target_dimension=weak_dim,
+            status="ACTIVE",
+            description="依据最近一次六维能力评估薄弱项自动生成的补强路线（BR-007）。",
+            start_date=(now - timedelta(days=14)).strftime("%Y-%m-%d"),
+            end_date=(now + timedelta(days=14)).strftime("%Y-%m-%d"),
+            created_at=now - timedelta(days=14),
+        )
+        db.add(personal_plan)
+
+    db.flush()
+
+    m1 = target_member or comp_members[0]
+    m2 = comp_members[1] if len(comp_members) > 1 else m1
+    pl1 = by_dim.get("boundary_handling") or default_pl
+    pl2 = by_dim.get("basic_algo") or default_pl
+
+    db.add_all(
+        [
+            TrainingTask(
+                plan_id=overall_plan.id,
+                title="第 1 周：二分与边界极端数据专项",
+                week="第 1 周",
+                problem_list_id=pl1.id if pl1 else None,
+                member_id=m1.id,
+                status="DONE",
+                attendance="PRESENT",
+                solved_count=len(pl1.items) if pl1 else 4,
+                total_count=len(pl1.items) if pl1 else 4,
+                deadline=(now - timedelta(days=7)).strftime("%Y-%m-%d"),
+                remark="全部 AC，边界特判已补齐对拍脚本",
+                created_at=now - timedelta(days=14),
+            ),
+            TrainingTask(
+                plan_id=(personal_plan.id if personal_plan else overall_plan.id),
+                title="第 2 周：动态规划与图论模板加练",
+                week="第 2 周",
+                problem_list_id=pl2.id if pl2 else None,
+                member_id=m2.id,
+                status="IN_PROGRESS",
+                attendance="PRESENT",
+                solved_count=2,
+                total_count=max(len(pl2.items), 4) if pl2 else 4,
+                deadline=(now + timedelta(days=3)).strftime("%Y-%m-%d"),
+                remark="已完成基础转移部分，剩余状压题推进中",
+                created_at=now - timedelta(days=5),
+            ),
+            TrainingTask(
+                plan_id=overall_plan.id,
+                title="第 3 周：区域赛真题限时模拟与复盘",
+                week="第 3 周",
+                problem_list_id=default_pl.id if default_pl else None,
+                member_id=m1.id,
+                status="PENDING",
+                attendance=None,
+                solved_count=0,
+                total_count=len(default_pl.items) if default_pl else 5,
+                deadline=(now + timedelta(days=10)).strftime("%Y-%m-%d"),
+                remark="",
+                created_at=now - timedelta(days=1),
+            ),
+        ]
+    )
+
+    db.add_all(
+        [
+            TrainingCamp(
+                name="2026 寒假算法基础巩固集训",
+                camp_type="WINTER",
+                term="2026 寒假",
+                team_id=None,
+                team_name=None,
+                location="计算机学院实验楼 402",
+                start_date="2026-01-18",
+                end_date="2026-02-02",
+                status="COMPLETED",
+                summary="完成基础数据结构与经典图论/DP 全覆盖，参训队员平均补题率达 86%，已衔接春季能力评估。",
+                created_at=now - timedelta(days=90),
+            ),
+            TrainingCamp(
+                name="2026 暑期牛客/杭电多校联训",
+                camp_type="SUMMER",
+                term="2026 暑假",
+                team_id=1,
+                team_name="Kcat 一队",
+                location="学校竞赛集训基地",
+                start_date="2026-07-15",
+                end_date="2026-08-20",
+                status="ACTIVE",
+                summary=None,
+                created_at=now - timedelta(days=2),
+            ),
+        ]
+    )
+
+    db.add(
+        OperationLog(
+            module="训练管理",
+            action="加载训练域基线",
+            target="Sprint 3",
+            detail="初始化训练计划、3 项周训练任务及寒假/暑假集训演示数据",
+            operator="系统引导",
+            created_at=now - timedelta(hours=3),
+        )
+    )
+    db.commit()
+
+
+# ==================== Sprint 4: 竞赛域种子数据（按域判空幂等 G-02） ====================
+
+DIMENSION_KEYS = [
+    "lang_basic",
+    "basic_algo",
+    "simulation_logic",
+    "boundary_handling",
+    "knowledge_combo",
+    "coding_debug",
+]
+
+
+def _seed_team_member(db: Session, team: Team, member: Member, role: str, now: datetime) -> TeamMember:
+    """按会员最近一次能力评估冻结入队快照（BR-008：历史成绩与快照不做覆盖）"""
+    latest = (
+        db.query(AbilityAssessment)
+        .filter(AbilityAssessment.member_id == member.id)
+        .order_by(AbilityAssessment.created_at.desc(), AbilityAssessment.id.desc())
+        .first()
+    )
+    row = TeamMember(
+        team_id=team.id,
+        member_id=member.id,
+        name=member.name,
+        student_no=member.student_no,
+        role=role,
+        weak_points_json="[]",
+        joined_at=now,
+    )
+    if latest is not None:
+        row.overall_score = latest.overall_score
+        for key in DIMENSION_KEYS:
+            setattr(row, key, getattr(latest, key))
+        weak = json.loads(latest.weak_points_json or "[]")
+        row.weak_points_json = json.dumps(
+            [item.get("dimension_label", "") for item in weak if item.get("dimension_label")],
+            ensure_ascii=False,
+        )
+    db.add(row)
+    return row
+
+
+def seed_contest_data(db: Session) -> None:
+    """Sprint 4 竞赛域演示数据：按表判空幂等，老库升级时也能补齐（G-02）"""
+    if db.query(Team).first() is not None:
+        return
+
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
+    member_by_name = {m.name: m for m in db.query(Member).all()}
+    if not member_by_name:
+        return
+
+    def pick(name: str) -> Member:
+        return member_by_name[name]
+
+    # 1. 队伍档案（含成员能力快照与调整流水）
+    team_a = Team(name="Kcat 一队", season="2026-2027", status="ACTIVE", leader_member_id=pick("李靖宇").id)
+    db.add(team_a)
+    db.flush()
+    for name, role in [("李靖宇", "LEADER"), ("尚思彤", "MEMBER"), ("莫姝", "MEMBER")]:
+        _seed_team_member(db, team_a, pick(name), role, now - timedelta(days=120))
+
+    team_b = Team(name="Kcat 新生队", season="2026-2027", status="ACTIVE", leader_member_id=pick("陈浩然").id)
+    db.add(team_b)
+    db.flush()
+    for name, role in [("陈浩然", "LEADER"), ("周子轩", "MEMBER")]:
+        _seed_team_member(db, team_b, pick(name), role, now - timedelta(days=40))
+
+    db.add(
+        TeamAdjustLog(
+            team_id=team_a.id,
+            action="ADD",
+            member_id=pick("莫姝").id,
+            member_name="莫姝",
+            reason="CCPC 女生专场银牌，补强 DP 与字符串方向",
+            created_at=now - timedelta(days=118),
+        )
+    )
+
+    # 2. 校赛（个人选手制，含晋级、候补与异常核查材料 BR-009/010）
+    contest = SchoolContest(
+        name="2026 秋季校内程序设计竞赛",
+        term="2026-2027第一学期",
+        round="初赛+决赛",
+        status="PRELIM_RANKED",
+        created_at=now - timedelta(days=30),
+    )
+    db.add(contest)
+    db.flush()
+
+    entry_specs = [
+        ("李靖宇", 1, 100.0, "PROMOTED"),
+        ("尚思彤", 2, 92.0, "PROMOTED"),
+        ("莫姝", 3, 88.0, "WAITLISTED"),
+        ("陈浩然", 4, 76.0, "WAITLISTED"),
+        ("周子轩", 5, 70.0, "REGISTERED"),
+    ]
+    for name, rank, score, entry_status in entry_specs:
+        member = pick(name)
+        db.add(
+            SchoolContestEntry(
+                contest_id=contest.id,
+                member_id=member.id,
+                member_name=member.name,
+                student_no=member.student_no,
+                prelim_rank=rank,
+                prelim_score=score,
+                status=entry_status,
+                auto=False,
+                created_at=now - timedelta(days=25),
+            )
+        )
+
+    db.add(
+        Anomaly(
+            contest_id=contest.id,
+            member_id=pick("陈浩然").id,
+            member_name="陈浩然",
+            evidence_url="https://contest.example.edu/evidence/2026-fall-prelim-04",
+            description="初赛提交 IP 与比赛机位不一致，已留存截图与日志材料，等待人工复核（BR-010）。",
+            status="PENDING_REVIEW",
+            created_at=now - timedelta(days=20),
+        )
+    )
+
+    # 3. 非 XCPC 个人获奖归档（个人制 member_id）
+    db.add_all(
+        [
+            NonXcpcResult(
+                name="第十六届蓝桥杯软件赛省赛",
+                category="蓝桥杯",
+                member_id=pick("尚思彤").id,
+                member_name="尚思彤",
+                award="省一等奖",
+                award_level="省级",
+                created_at=now - timedelta(days=60),
+            ),
+            NonXcpcResult(
+                name="第八届天梯赛",
+                category="天梯赛",
+                member_id=pick("莫姝").id,
+                member_name="莫姝",
+                award="个人三等奖",
+                award_level="国家级",
+                created_at=now - timedelta(days=45),
+            ),
+        ]
+    )
+
+    # 4. XCPC 队伍成绩（必须关联非空 team_id，BR-008）
+    db.add_all(
+        [
+            XcpcResult(
+                name="2026 ICPC 亚洲区域赛网络预选赛",
+                round="网络预选赛",
+                team_id=team_a.id,
+                site="线上",
+                rank=12,
+                solved=7,
+                penalty=890,
+                award="晋级区域赛",
+                created_at=now - timedelta(days=35),
+            ),
+            XcpcResult(
+                name="2026 CCPC 网络预选赛",
+                round="网络预选赛",
+                team_id=team_b.id,
+                site="线上",
+                rank=58,
+                solved=4,
+                penalty=1030,
+                award="",
+                created_at=now - timedelta(days=15),
+            ),
+        ]
+    )
+
+    db.add(
+        OperationLog(
+            module="竞赛管理",
+            action="加载竞赛域基线",
+            target="Sprint 4",
+            detail="初始化 2 支队伍、1 场校赛（5 名个人选手）、1 条异常核查材料、2 条非XCPC与2 条XCPC成绩",
+            operator="系统引导",
+            created_at=now - timedelta(days=1),
+        )
+    )
     db.commit()
